@@ -17,7 +17,7 @@ ADWCharacter::ADWCharacter()
 	BagComponent = CreateDefaultSubobject<UDWBagComponent>("BagComponent");
 }
 
-void ADWCharacter::BegintoSwithAnim()
+void ADWCharacter::BegintoSwitchAnim()
 {
 	//这里面需要保证对应物体的逻辑和动画的对应
 	//如果是拾取动画就要就要拾取，如果是交互动画，不要管,而且也只有拾取动画的情况需要切换动画蓝图
@@ -28,6 +28,7 @@ void ADWCharacter::BegintoSwithAnim()
 	{//如果当前视线没有对准对应物体，或者对准的物体和在begin时不一样了，那么就不应该可以拾取到物体，这个时候直接return.
 		InteractState = EInteractState::Empty;
 		return;
+		//这里主要处理的是在拾取过程中，需要实现对准物体才能拾取到，如果在这个过程中，实现没有对准物体，那么就会拾取失败，也就是当前就是播放了end动画，然后播放拾取动画但是没有拾取到东西
 	}
 	IInteractableInterface::Execute_OnInterAct(Target,this,this);
 	BeginToBindAnimLayer(Target);

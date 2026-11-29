@@ -20,6 +20,7 @@ public:
 	FGameplayTag Item_Type_Banana;
 	FGameplayTag Item_Type_Flashlight;
 	FGameplayTag Item_Type_Door;
+	FGameplayTag Item_Type_Envelope;
 	
 	private:
 	static FDwGameplayTags GameplayTags;

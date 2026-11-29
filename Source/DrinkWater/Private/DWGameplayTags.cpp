@@ -13,6 +13,7 @@ void FDwGameplayTags::InitializeGameplayTags()
 	GameplayTags.Item_Type_Banana = UGameplayTagsManager::Get().AddNativeGameplayTag(FName("Item.Type.Banana"),FString(TEXT("Banana")));
 	GameplayTags.Item_Type_Flashlight = UGameplayTagsManager::Get().AddNativeGameplayTag(FName("Item.Type.Flashlight"),FString(TEXT("Flashlight")));
 	GameplayTags.Item_Type_Door = UGameplayTagsManager::Get().AddNativeGameplayTag(FName("Item.Type.Door"),FString(TEXT("Door")));
+	GameplayTags.Item_Type_Envelope = UGameplayTagsManager::Get().AddNativeGameplayTag(FName("Item.Type.Envelope"),FString(TEXT("Envelope")));
 }
 
 FDwGameplayTags FDwGameplayTags::GameplayTags;//实例声明

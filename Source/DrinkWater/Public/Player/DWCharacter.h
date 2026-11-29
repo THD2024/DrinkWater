@@ -34,7 +34,7 @@ public:
 	
 	FTriggerCueWidgetDelegate OnTriggerCueWidget;
 	
-	void BegintoSwithAnim();
+	void BegintoSwitchAnim();
 	
 	void EndtoSwithBegin();//第一阶段动画触发，准备进入阶段的中转站
 
