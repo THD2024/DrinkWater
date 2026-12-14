@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include"DwGameplayTags.h"
 #include "DWBagComponent.generated.h"
 
 
@@ -13,13 +14,19 @@ struct FItemBag
 	GENERATED_BODY()
 public:
 	FItemBag() : ItemName(NAME_None) , ItemPhoto(nullptr){}
-	FItemBag(FName Name, UTexture2D* Photo) : ItemName(Name), ItemPhoto(Photo){}
+	FItemBag(const FName& Name, UTexture2D* Photo, const FName& Description, const FGameplayTag& ItemTag) : ItemName(Name), ItemPhoto(Photo), Description(Description), ItemTag(ItemTag){}
 	
 	UPROPERTY(BlueprintReadOnly)
 	FName ItemName = FName("");
 	
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UTexture2D> ItemPhoto = nullptr;
+	
+	UPROPERTY(BlueprintReadOnly)
+	FName Description = FName();
+	
+	UPROPERTY(BlueprintReadOnly)
+	FGameplayTag ItemTag = FGameplayTag();//用来标识当前背包中的物体
 	
 };
 
@@ -33,11 +40,13 @@ public:
 	
 	bool AddItemtoBag(const FItemBag& ItemBagInfo);
 	
+	bool DeleteItemFromBag(const FGameplayTag& ItemTag);
+
 
 protected:
 	virtual void BeginPlay() override;
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly)
 	TArray<FItemBag> Bag;
 	
 	UPROPERTY(EditAnywhere)

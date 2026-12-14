@@ -64,7 +64,7 @@ void ADWCharacter::EndtoSwithBegin()
 					InteractState = EInteractState::Empty; 
 					return;
 				}//如果名字是空,图片是空，那就说明返回的是个空的info，就不存，反之存.虽然这种情况逻辑上不存在，但是以防万一
-				FItemBag BagInfo(Iteminfo.Name,Iteminfo.ItemPhoto);
+				FItemBag BagInfo(Iteminfo.Name,Iteminfo.ItemPhoto,Iteminfo.Description,Iteminfo.IdentityTag);
 				if (!AddItem(BagInfo))//添加,如果没添加成功就执行下面的逻辑，直接扔掉
 				{
 					EndToUnbindAnimLayer(CurrentAttachActor,false);
@@ -91,6 +91,7 @@ void ADWCharacter::BeginPlay()
 	if (ADWPlayerController* PC = Cast<ADWPlayerController>(GetController()))
 	{
 		PC->OnInteract.AddUObject(this, &ADWCharacter::BegintoInteract);
+		PC->OnOpenBag.BindUObject(this,&ADWCharacter::ShowOrCloseBag);
 	}
 	FirstMeshCom = GetFirstPersonMeshComponent();
 }

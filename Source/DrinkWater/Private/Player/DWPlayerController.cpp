@@ -41,6 +41,7 @@ void ADWPlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(Run,ETriggerEvent::Triggered,this,&ADWPlayerController::HandleSlow);
 		EnhancedInputComponent->BindAction(Run,ETriggerEvent::Completed,this,&ADWPlayerController::HandleStopSlow);
 		EnhancedInputComponent->BindAction(InterAct,ETriggerEvent::Started,this,&ADWPlayerController::HandleInterAct);
+		EnhancedInputComponent->BindAction(OpenBag,ETriggerEvent::Started,this,&ADWPlayerController::HandleOpenBag);
 	}
 }
 
@@ -80,6 +81,11 @@ void ADWPlayerController::HandleInterAct(const FInputActionValue& Value)
 {
 	//这里面用来广播，通知此时按下了交互键
 	OnInteract.Broadcast();
+}
+
+void ADWPlayerController::HandleOpenBag(const FInputActionValue& Value)
+{
+	OnOpenBag.Execute();
 }
 
 

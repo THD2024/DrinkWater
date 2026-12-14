@@ -12,6 +12,7 @@
  */
 
 DECLARE_MULTICAST_DELEGATE(FInterActDelegate);
+DECLARE_DELEGATE(FTimetoOpenBagDelegate);
 
 UCLASS()
 class DRINKWATER_API ADWPlayerController : public APlayerController
@@ -29,6 +30,8 @@ public:
 	float WalkSpeed = 600.f;
 	
 	FInterActDelegate OnInteract;
+	
+	FTimetoOpenBagDelegate OnOpenBag;
 	
 protected:
 	
@@ -52,6 +55,9 @@ protected:
 	UFUNCTION()
 	void HandleInterAct(const FInputActionValue& Value);
 	
+	UFUNCTION()
+	void HandleOpenBag(const FInputActionValue& Value);
+	
 	
 	
 private:
@@ -67,5 +73,7 @@ private:
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UInputAction> InterAct;
 	
+	UPROPERTY(EditDefaultsOnly)
+	TObjectPtr<UInputAction> OpenBag;
 	bool bIsCouching = false;
 };

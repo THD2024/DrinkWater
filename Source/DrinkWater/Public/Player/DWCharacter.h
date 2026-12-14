@@ -62,6 +62,9 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent)
 	void BeginToBindAnimLayer(AActor* BeginActor);
 	
+	UFUNCTION(BlueprintImplementableEvent)
+	void ShowOrCloseBag();
+	
 	UFUNCTION(BlueprintCallable)
 	AActor* GetCurrentAttachActor();//不依赖于currentitem，而是获取当前手中的item
 
@@ -81,7 +84,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UDWAbilitySystemComponent> DwAbilitySystemComponent;
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UDWBagComponent> BagComponent;
 	
 	UPROPERTY(BlueprintReadWrite)

@@ -21,5 +21,10 @@ public:
 	
 	virtual void SetItemPhysic_Implementation(bool CanPhysical) override;
 	
-
+	UFUNCTION(BlueprintImplementableEvent)
+	void PlayPickUpSound();
+	
+protected:
+	UPROPERTY(EditDefaultsOnly,BlueprintReadWrite)
+	TObjectPtr<USoundBase> PickUpSound;//这个是拾取音效，因为刚好对于可拾取物体
 };

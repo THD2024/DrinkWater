@@ -24,13 +24,22 @@ bool UDWBagComponent::AddItemtoBag(const FItemBag& ItemBagInfo)
 	return false;
 }
 
+bool UDWBagComponent::DeleteItemFromBag( const FGameplayTag& ItemTag)
+{
+	const int32 Index = Bag.IndexOfByPredicate([&ItemTag](const FItemBag& ItemBag){return ItemTag == ItemBag.ItemTag;});
+	if (Index != INDEX_NONE)
+	{
+		Bag.RemoveAtSwap(Index);
+		return true;
+	}
+	return false;
+}
+
 
 void UDWBagComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-
-	
 }
 
 

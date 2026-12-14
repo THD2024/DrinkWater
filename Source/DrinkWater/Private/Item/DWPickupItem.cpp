@@ -21,6 +21,7 @@ void ADWPickupItem::OnInterAct_Implementation(const AActor* OverlapActor,const A
 	AttachToComponent(Mesh,TransformRules,SocketName);
 	//播放对应的拾取动画,比如手电筒慢慢抬起
 	PlayAnimFromItemAsset(OwnerPlayer);
+	PlayPickUpSound();
 	
 }
 
