@@ -84,3 +84,8 @@ void ADWItem::Tick(float DeltaTime)
 
 }
 
+USphereComponent* ADWItem::GetCollisionSphere()
+{
+	return SphereCollision;
+}
+

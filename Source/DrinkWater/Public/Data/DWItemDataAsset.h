@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "Engine/DataAsset.h"
+#include "Item/DWInventoryItem.h"
 #include "DWItemDataAsset.generated.h"
 
 /**
@@ -35,6 +36,9 @@
  	
  	UPROPERTY(EditAnywhere, BlueprintReadWrite)
  	FGameplayTag IdentityTag;
+ 	
+ 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+ 	TSubclassOf<ADWItem> ItemClass;
  };
  
 UCLASS(Blueprintable,BlueprintType)
@@ -45,8 +49,14 @@ class DRINKWATER_API UDWItemDataAsset : public UDataAsset
 protected:
     UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TArray<FDWItemInfo> ItemInfos;
+
 	
 public:
 	UFUNCTION(BlueprintCallable)
 	FDWItemInfo GetItemInfoByTag(const FGameplayTag& Tag) const;
+	
+	UFUNCTION()
+	TSubclassOf<ADWItem> GetItemClass(const FGameplayTag& Tag) const;
+	
+	
 };
