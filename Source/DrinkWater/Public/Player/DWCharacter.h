@@ -34,9 +34,9 @@ public:
 	
 	FTriggerCueWidgetDelegate OnTriggerCueWidget;
 	
-	void BegintoSwitchAnim();
+	void BegintoSwitchAnim(const FGameplayTag& PassedItemTag = FGameplayTag());
 	
-	void EndtoSwithBegin();//第一阶段动画触发，准备进入阶段的中转站
+	void EndtoSwithBegin(const FGameplayTag& PassedItemTag = FGameplayTag());//第一阶段动画触发，准备进入阶段的中转站
 
 	
 
@@ -70,15 +70,17 @@ protected:
 
 	void BegintoInteract();
 	
-	void PlayBeginCharInteractAnim();//播放角色交互动画
+	void PlayBeginCharInteractAnim(const FGameplayTag& PassedItemTag);//播放角色交互动画
 	
-	void PlayEndCharInteractAnim();//播放角色交互动画
+	UFUNCTION(BlueprintCallable)
+	void PlayEndCharInteractAnim(const FGameplayTag& PassedItemTag = FGameplayTag());//播放角色交互动画
 	
 	USkeletalMeshComponent* GetFirstPersonMeshComponent();
 	
 	bool PlayAnim(UAnimMontage* AnimMontage,float PlayRate);
 	
 	void UpdateHeadBot(float DeltaTime);
+	
 	
 	
 	UPROPERTY()
@@ -112,10 +114,15 @@ protected:
 	TObjectPtr<UCameraShakeBase> WalkShake;
 	
 	EInteractState InteractState = EInteractState::Empty;
+	
+	FGameplayTag EquippedTag = FGameplayTag();
 
 public:	
 	virtual void Tick(float DeltaTime) override;
 
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	
+	FGameplayTag GetEquippedTag()const {return EquippedTag;}
+	
+	void SetEquippedTag(FGameplayTag Tag){EquippedTag = Tag;}
 };

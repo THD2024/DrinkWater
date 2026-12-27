@@ -11,19 +11,54 @@
 #include "Player/DWPlayerState.h"
 #include "UI/DWHUD.h"
 
+//装备逻辑
+/*这个装备相当于是中间插进来的，那么就有两种情况
+ * 1：手中有东西，这个时候肯定是需要先走end逻辑，播放上一个东西的动画，然后在生成新的直接附到手上
+ * 2.手中没东西，那就是直接生成新的直接附到手上
+ * 这两个有共同点都是被重新拿到手上然后动画切换，所以切入点还是在end里面，因为不管手中有没有东西end里面都有逻辑管理，然后在Play中也需要
+ * 修改逻辑，不能在播放拾取动画而是直接切换动画。所以这里就需要某个标识来表明这是装备操作。不要把装备和视线有东西的情况混在一起，
+ * 因为在这个装备逻辑中视线和这个是没关系的。而且装备后需要从背包里面把这个东西拿出去就相当于从背包中删除。
+ * 
+ *流程关键就是itemtag，给play和end函数都添加itemtag参数，然后基本上都是从end为起点朝后传递，在play里面才会用到这个itemtag，表明这是
+ *装备逻辑，然后进入对应的装备逻辑。deleteitemfromtag这个函数不要忘记调用了。调用end直接在蓝图中通过绑定到装备按键事件来触发。 
+ *
+ *另外手里如果有东西且可以存放，逻辑肯定是先把背包里的拿出来，然后在把手里存入到背包。
+ *
+ *现在逻辑理清楚，首先play和end这两个函数都会添加一个tag参数。在end里面处理的有两种情况，一种手中有东西播放动画靠用endswitch，
+ *另外一种就是手中没有东西，直接调用Play函数，不管这里调用那个tag参数都会传下去。
+ *如果是endswitch，那么这里面如果tag有效，就直接单独走装备逻辑，在这里要做的就三件事，删除背包中的，把手中的存进背包，然后把删除的这个tag传给play，也就是这里调用Play
+ *然后在play中不管是直接有end传来的tag，还是说直接从endswitch传来的tag，tag都是表示的背包中删除的那个，都要单独走装备逻辑。这里的装备逻辑
+ *就是直接学play里面的，把这个tag代表的东西当做和要拾取的东西一样，直接播放对应的动画，然后拿在手上就行了。
+ */
+
 
 ADWCharacter::ADWCharacter()
 {
 	BagComponent = CreateDefaultSubobject<UDWBagComponent>("BagComponent");
 }
 
-void ADWCharacter::BegintoSwitchAnim()
+void ADWCharacter::BegintoSwitchAnim(const FGameplayTag& PassedItemTag)
 {
 	//这里面需要保证对应物体的逻辑和动画的对应
 	//如果是拾取动画就要就要拾取，如果是交互动画，不要管,而且也只有拾取动画的情况需要切换动画蓝图
 	//这里最妙的是，我的交互接口里面包含了对于拾取和普通交互的情况，我不需要在这里细分，我直接调用交互接口就行了
 	AActor* Target = InteractItem;
 	InteractItem = nullptr;
+	if (PassedItemTag.IsValid())
+	{
+		if (TSubclassOf<ADWItem> ItemClass = UDWBlueprintFunctionLibrary::GetItemDataAssetFromGameState(this)->GetItemClass(PassedItemTag))
+		{
+			FVector SpawnLocation = GetOwner()->GetActorLocation();
+			FRotator SpawnRotation = GetOwner()->GetActorRotation();
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+			ADWItem* Item = GetWorld()->SpawnActor<ADWItem>(ItemClass, SpawnLocation, SpawnRotation,SpawnParams);
+			IInteractableInterface::Execute_OnInterAct(Item,this,this);
+			BeginToBindAnimLayer(Item);
+			InteractState = EInteractState::Empty;
+			return;
+		}
+	}
 	if (!Target || Target != CurrentFocusActor ||!CurrentFocusActor->Implements<UInteractableInterface>())
 	{//如果当前视线没有对准对应物体，或者对准的物体和在begin时不一样了，那么就不应该可以拾取到物体，这个时候直接return.
 		InteractState = EInteractState::Empty;
@@ -32,10 +67,11 @@ void ADWCharacter::BegintoSwitchAnim()
 	}
 	IInteractableInterface::Execute_OnInterAct(Target,this,this);
 	BeginToBindAnimLayer(Target);
+	EquippedTag = FGameplayTag();
 	InteractState = EInteractState::Empty;
 }
 
-void ADWCharacter::EndtoSwithBegin()
+void ADWCharacter::EndtoSwithBegin(const FGameplayTag& PassedItemTag)
 {
 	//进入这里表示动画时机到了，我们需要判断手中的东西是可收纳还是不可收纳，然后根据情况去写逻辑
 	if (AActor*CurrentAttachActor =  GetCurrentAttachActor())//手中没东西的情况在playend中，处理了，这里还是留个心眼
@@ -46,6 +82,10 @@ void ADWCharacter::EndtoSwithBegin()
 			IInteractableInterface::Execute_SetItemPhysic(CurrentAttachActor,true);
 			CurrentAttachActor->SetActorEnableCollision(true);
 			CurrentAttachActor->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+			if (PassedItemTag.IsValid())
+			{
+				BagComponent->EquippedItem(PassedItemTag);
+			}
 			EndToUnbindAnimLayer(CurrentAttachActor,false);
 		}
 		else if (CurrentAttachActor->ActorHasTag(FName("PAC")))//可以收纳
@@ -65,23 +105,40 @@ void ADWCharacter::EndtoSwithBegin()
 					return;
 				}//如果名字是空,图片是空，那就说明返回的是个空的info，就不存，反之存.虽然这种情况逻辑上不存在，但是以防万一
 				FItemBag BagInfo(Iteminfo.Name,Iteminfo.ItemPhoto,Iteminfo.Description,Iteminfo.IdentityTag,Iteminfo.ItemClass);
-				if (!AddItem(BagInfo))//添加,如果没添加成功就执行下面的逻辑，直接扔掉
-				{
-					EndToUnbindAnimLayer(CurrentAttachActor,false);
-					IInteractableInterface::Execute_SetItemPhysic(CurrentAttachActor,true);
-					CurrentAttachActor->SetActorEnableCollision(true);
-					CurrentAttachActor->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+				
+				if (PassedItemTag.IsValid())
+				{//装备逻辑,这里先删除，背包中要拿出来的东西，因为删除逻辑里面会自动在更新一次背包Ui.
+					BagComponent->EquippedItem(PassedItemTag);//删除函数里面会自己更新
+					//在调用添加函数，这个时候就会添加到背包
+					bool bSuccessful = AddItem(BagInfo);
+					if (!bSuccessful){GEngine->AddOnScreenDebugMessage(1,2.f,FColor::Black,TEXT("装备逻辑中，物品添加失败"));}
+					BagComponent->OnBagUpdated.Broadcast();//这里当添加完成之后，就调用广播在更新一次ui。
+					//这里既然从背包里面删除东西出来了，那么就必然能够装东西，所以这里肯定是要candestory = true
+					EndToUnbindAnimLayer(CurrentAttachActor,true);
 
 				}
 				else
 				{
-					EndToUnbindAnimLayer(CurrentAttachActor,true);
+					//普通拾取逻辑
+					if (!AddItem(BagInfo))//添加,如果没添加成功就执行下面的逻辑
+					{
+						EndToUnbindAnimLayer(CurrentAttachActor,false);
+						IInteractableInterface::Execute_SetItemPhysic(CurrentAttachActor,true);
+						CurrentAttachActor->SetActorEnableCollision(true);
+						CurrentAttachActor->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+
+					}
+					else
+					{
+						EndToUnbindAnimLayer(CurrentAttachActor,true);
+					}
 				}
+				
 			}
 		}
 	}
 	InteractState = EInteractState::Empty;
-	PlayBeginCharInteractAnim();
+	PlayBeginCharInteractAnim(PassedItemTag);
 }
 
 void ADWCharacter::BeginPlay()
@@ -243,7 +300,7 @@ void ADWCharacter::BegintoInteract()
 	
 }
 
-void ADWCharacter::PlayBeginCharInteractAnim()
+void ADWCharacter::PlayBeginCharInteractAnim(const FGameplayTag& PassedItemTag)
 {//内部判断是播放动画还是切换动画接口
 	//两种情况：实现所对可在手上或不可在手上,前面过滤了视线所对物体为空或者不是可交互物体，这里不用额外判断
 	//其实这里逻辑可以在简单一点，因为处理的两种情况都是要播放动画，这里只需要单纯播放动画，不需要判断额外，至于是拿到手上还是只一个动作就只需要在
@@ -251,6 +308,21 @@ void ADWCharacter::PlayBeginCharInteractAnim()
 	//对于门或柜子这种交互物体，它们的动画链接层应该是没有实现的，然后在begin中，只需要播放一个简单交互动画就行,然后就继续走
 	if(InteractState != EInteractState::Empty)return;
 	InteractState = EInteractState::Equipping;
+	if (PassedItemTag.IsValid())
+	{
+		//表示这里需要
+		FCharInteractAnim AnimAsset = PlayerInterActAnimAsset->GetRelevantAnimAssetbyTag(PassedItemTag);
+		if (AnimAsset.BeginInteractAnim )
+		{
+			PlayAnim(AnimAsset.BeginInteractAnim,1);
+			return;
+			//montage动画播放后，会自己触发下一阶段，然后将状态重置为empty
+		}
+		GEngine->AddOnScreenDebugMessage(1,2.f,FColor::Green,TEXT("PlayBeginCharInteractAnim Not Found"));
+		EquippedTag = FGameplayTag();
+		InteractState = EInteractState::Empty;
+
+	}
 	if (CurrentFocusActor && CurrentFocusActor->Implements<UInteractableInterface>())
 	{
 		FGameplayTag TypeTag = IInteractableInterface::Execute_GetTagFromItem(CurrentFocusActor);
@@ -278,11 +350,11 @@ void ADWCharacter::PlayBeginCharInteractAnim()
 	
 }
 
-void ADWCharacter::PlayEndCharInteractAnim()
+void ADWCharacter::PlayEndCharInteractAnim(const FGameplayTag& PassedItemTag)
 {
 	//对于像门或者柜子这里，在end中没有动画，直接跳到begin中对新的物体进行交互
 	if(InteractState != EInteractState::Empty)return;//动画的播放必须要保证在当前是empty的情况下在进行
-
+	EquippedTag = PassedItemTag;//whatever the tag is valid ,we need to pass it to euqippedtag.
 	InteractState = EInteractState::Unequiping;
 	if (!PlayerInterActAnimAsset)//当数据资产没有设置
 	{
@@ -295,7 +367,7 @@ void ADWCharacter::PlayEndCharInteractAnim()
 		//但是事实上这并不是标准意义上的手中没有东西，而是我需要先收纳，手中才没有东西，也就是这种情况，我要先播放收纳动画，在销毁
 		InteractState = EInteractState::Empty;
 		//调用后面的begin
-		PlayBeginCharInteractAnim();
+		PlayBeginCharInteractAnim(PassedItemTag);
 		return;
 	}
 	//手中有东西的情况,播放动画，然后会等动画通知触发endtoswitchbegin
@@ -310,7 +382,7 @@ void ADWCharacter::PlayEndCharInteractAnim()
 	{
 		InteractState = EInteractState::Empty;
 		//调用后面的begin
-		PlayBeginCharInteractAnim();
+		PlayBeginCharInteractAnim(PassedItemTag);
 	}
 }
 

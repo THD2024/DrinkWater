@@ -50,8 +50,13 @@ public:
 	bool DeleteItemFromBag(const FGameplayTag& ItemTag);
 	
 	void DropItem(const FGameplayTag& ItemTag);
+	
+	bool EquippedItem(const FGameplayTag& ItemTag);
 
 	bool IsContaining(const FGameplayTag& ItemTag) const;
+	
+	UPROPERTY(BlueprintAssignable)
+	FItemBagUpdateDelegate OnBagUpdated;//背包中信息更新的时候，在当前只有一种情况，就是从背包里面把东西删除去。
 
 protected:
 	virtual void BeginPlay() override;
@@ -62,8 +67,7 @@ protected:
 	UPROPERTY(EditAnywhere)
 	float MaxVolumn = 6;//默认为6个插槽.
 	
-	UPROPERTY(BlueprintAssignable)
-	FItemBagUpdateDelegate OnBagUpdated;//背包中信息更新的时候，在当前只有一种情况，就是从背包里面把东西删除去。
+	
 
 public:	
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;

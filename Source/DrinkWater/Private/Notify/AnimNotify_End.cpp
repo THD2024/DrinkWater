@@ -13,6 +13,11 @@ void UAnimNotify_End::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase
 	{
 		if (ADWCharacter* Char = Cast<ADWCharacter>(MeshComp->GetOwner()))
 		{
+			if (Char->GetEquippedTag().IsValid())
+			{
+				Char->EndtoSwithBegin(Char->GetEquippedTag());
+				return;
+			}
 			Char->EndtoSwithBegin();
 		}
 	}
