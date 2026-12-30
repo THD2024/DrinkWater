@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "InputMappingContext.h"
 #include "GameFramework/PlayerController.h"
+#include"DWGameplayTags.h"
 #include "DWPlayerController.generated.h"
 
 /**
@@ -13,6 +14,7 @@
 
 DECLARE_MULTICAST_DELEGATE(FInterActDelegate);
 DECLARE_DELEGATE(FTimetoOpenBagDelegate);
+DECLARE_DELEGATE_OneParam(FStorageItem,FGameplayTag);
 
 UCLASS()
 class DRINKWATER_API ADWPlayerController : public APlayerController
@@ -32,6 +34,8 @@ public:
 	FInterActDelegate OnInteract;
 	
 	FTimetoOpenBagDelegate OnOpenBag;
+	
+	FStorageItem OnStorageItem;
 	
 protected:
 	
@@ -58,6 +62,8 @@ protected:
 	UFUNCTION()
 	void HandleOpenBag(const FInputActionValue& Value);
 	
+	UFUNCTION()
+	void HandleStorage(const FInputActionValue& Value);
 	
 	
 private:
@@ -75,5 +81,9 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UInputAction> OpenBag;
+	
+	UPROPERTY(EditDefaultsOnly)
+	TObjectPtr<UInputAction> Storage;
+	
 	bool bIsCouching = false;
 };

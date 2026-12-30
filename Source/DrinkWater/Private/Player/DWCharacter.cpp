@@ -2,6 +2,8 @@
 
 
 #include "Player/DWCharacter.h"
+
+#include "ClassViewerFilter.h"
 #include "DWGameplayTags.h"
 #include "BlueprintFunctionLibrary/DWBlueprintFunctionLibrary.h"
 #include "Data/CharInteractAnimDataAsset.h"
@@ -10,6 +12,7 @@
 #include "Player/DWPlayerController.h"
 #include "Player/DWPlayerState.h"
 #include "UI/DWHUD.h"
+#include"DWGameplayTags.h"
 
 //装备逻辑
 /*这个装备相当于是中间插进来的，那么就有两种情况
@@ -78,10 +81,18 @@ void ADWCharacter::EndtoSwithBegin(const FGameplayTag& PassedItemTag)
 	{
 		if (CurrentAttachActor->ActorHasTag(FName("PNC")))//不可收纳
 		{
+			if (PassedItemTag.IsValid() && PassedItemTag == FDwGameplayTags::Get().Input_StorageItem)
+			{
+				GEngine->AddOnScreenDebugMessage(1,1.f,FColor::Blue,FString(TEXT("该物品不可收纳")));
+				InteractState = EInteractState::Empty;
+				EquippedTag = FGameplayTag();
+				return;
+			}
 			//直接脱落
 			IInteractableInterface::Execute_SetItemPhysic(CurrentAttachActor,true);
 			CurrentAttachActor->SetActorEnableCollision(true);
 			CurrentAttachActor->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+			
 			if (PassedItemTag.IsValid())
 			{
 				BagComponent->EquippedItem(PassedItemTag);
@@ -106,6 +117,13 @@ void ADWCharacter::EndtoSwithBegin(const FGameplayTag& PassedItemTag)
 				}//如果名字是空,图片是空，那就说明返回的是个空的info，就不存，反之存.虽然这种情况逻辑上不存在，但是以防万一
 				FItemBag BagInfo(Iteminfo.Name,Iteminfo.ItemPhoto,Iteminfo.Description,Iteminfo.IdentityTag,Iteminfo.ItemClass);
 				
+				if (PassedItemTag.IsValid() && PassedItemTag == FDwGameplayTags::Get().Input_StorageItem)
+				{
+					BagComponent->AddItemtoBag(BagInfo);
+					EndToUnbindAnimLayer(CurrentAttachActor,true);
+					InteractState = EInteractState::Empty; 
+					return;
+				}
 				if (PassedItemTag.IsValid())
 				{//装备逻辑,这里先删除，背包中要拿出来的东西，因为删除逻辑里面会自动在更新一次背包Ui.
 					BagComponent->EquippedItem(PassedItemTag);//删除函数里面会自己更新
@@ -149,6 +167,11 @@ void ADWCharacter::BeginPlay()
 	{
 		PC->OnInteract.AddUObject(this, &ADWCharacter::BegintoInteract);
 		PC->OnOpenBag.BindUObject(this,&ADWCharacter::ShowOrCloseBag);
+		PC->OnStorageItem.BindLambda([this](FGameplayTag PassedTag)
+		{
+			PlayEndCharInteractAnim(PassedTag);
+		}	
+		);
 	}
 	FirstMeshCom = GetFirstPersonMeshComponent();
 }
@@ -356,6 +379,7 @@ void ADWCharacter::PlayEndCharInteractAnim(const FGameplayTag& PassedItemTag)
 	if(InteractState != EInteractState::Empty)return;//动画的播放必须要保证在当前是empty的情况下在进行
 	EquippedTag = PassedItemTag;//whatever the tag is valid ,we need to pass it to euqippedtag.
 	InteractState = EInteractState::Unequiping;
+	
 	if (!PlayerInterActAnimAsset)//当数据资产没有设置
 	{
 		UE_LOG(LogTemp, Warning, TEXT("PlayerInterActAnimAsset is null"));
@@ -365,11 +389,23 @@ void ADWCharacter::PlayEndCharInteractAnim(const FGameplayTag& PassedItemTag)
 	if (!GetCurrentAttachActor())//手中是空的,直接设置状态为empty,不需要播放结束动画
 	{//这里有一个边界情况，因为在上面我已经把currentitem存入后就将它销毁了，那么正常情况来看，这里的attachactor也是空的
 		//但是事实上这并不是标准意义上的手中没有东西，而是我需要先收纳，手中才没有东西，也就是这种情况，我要先播放收纳动画，在销毁
+		if (PassedItemTag.IsValid() && PassedItemTag == FDwGameplayTags::Get().Input_StorageItem)
+		{
+			InteractState = EInteractState::Empty;
+			EquippedTag = FGameplayTag();
+			return;
+		}
+		if (PassedItemTag.IsValid())//如果此时又刚好是装备逻辑，那么这里就需要调用删除逻辑，因为手里没有东西，是不会调用endtoswitch的
+		{
+			BagComponent->EquippedItem(PassedItemTag);
+		}
 		InteractState = EInteractState::Empty;
 		//调用后面的begin
 		PlayBeginCharInteractAnim(PassedItemTag);
 		return;
 	}
+	
+	
 	//手中有东西的情况,播放动画，然后会等动画通知触发endtoswitchbegin
 	FGameplayTag TypeTag = IInteractableInterface::Execute_GetTagFromItem(GetCurrentAttachActor());
 	const FCharInteractAnim AnimAsset = PlayerInterActAnimAsset->GetRelevantAnimAssetbyTag(TypeTag);

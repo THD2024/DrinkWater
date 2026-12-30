@@ -22,6 +22,10 @@ public:
 	FGameplayTag Item_Type_Door;
 	FGameplayTag Item_Type_Envelope;
 	
+	
+	//input
+	FGameplayTag Input_StorageItem;
+	
 	private:
 	static FDwGameplayTags GameplayTags;
 };
